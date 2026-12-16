@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 
 def generate_ai_insights(financial_summary):
 def markdown_to_html(text):
-    """Convert basic Gemini Markdown output into email-friendly HTML."""
+    """Convert Gemini Markdown into email-friendly HTML."""
 
     lines = text.splitlines()
     output = []
@@ -34,26 +34,30 @@ def markdown_to_html(text):
                 in_list = False
             continue
 
-        # Headings
         if line.startswith("### "):
             if in_list:
                 output.append("</ul>")
                 in_list = False
-            output.append(f"<h4>{html.escape(line[4:])}</h4>")
+            output.append(
+                f"<h4>{html.escape(line[4:])}</h4>"
+            )
 
         elif line.startswith("## "):
             if in_list:
                 output.append("</ul>")
                 in_list = False
-            output.append(f"<h3>{html.escape(line[3:])}</h3>")
+            output.append(
+                f"<h3>{html.escape(line[3:])}</h3>"
+            )
 
         elif line.startswith("# "):
             if in_list:
                 output.append("</ul>")
                 in_list = False
-            output.append(f"<h2>{html.escape(line[2:])}</h2>")
+            output.append(
+                f"<h2>{html.escape(line[2:])}</h2>"
+            )
 
-        # Bullet points
         elif line.startswith(("- ", "* ", "• ")):
             if not in_list:
                 output.append("<ul>")
