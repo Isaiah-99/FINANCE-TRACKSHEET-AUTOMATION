@@ -15,12 +15,15 @@ from datetime import datetime, timedelta
 today = datetime.utcnow()
 tomorrow = today + timedelta(days=1)
 
-if tomorrow.month != today.month:
-    print("✅ Today is last day of month → Running script")
-else:
-    print("⏭️ Not last day of month → Skipping")
-    exit()
+manual_run = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
+if manual_run:
+    print("Manual run detected → Running report immediately")
+elif tomorrow.month != today.month:
+    print("Today is last day of month → Running report")
+else:
+    print("Not last day of month → Skipping scheduled report")
+    exit()
 # =========================
 # 🔐 LOAD GOOGLE CREDENTIALS
 # =========================
