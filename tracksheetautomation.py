@@ -5,6 +5,7 @@ import html
 import pandas as pd
 import gspread
 import smtplib
+import time
 
 from google import genai
 from google.oauth2.service_account import Credentials
@@ -47,19 +48,47 @@ def generate_ai_insights(financial_summary):
     try:
         client = genai.Client(api_key=api_key)
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt
-        )
+        for attempt in range(1, 4):
 
-        return response.text or "No AI insights were generated."
+            try:
+                print(f"Gemini request attempt {attempt}...")
+
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=prompt
+                )
+
+                return response.text or "No AI insights generated."
+
+            except Exception as error:
+
+                error_message = str(error)
+
+                if "503" in error_message or "UNAVAILABLE" in error_message:
+
+                    if attempt < 3:
+                        wait_time = 2 ** attempt
+
+                        print(
+                            f"Gemini temporarily unavailable. "
+                            f"Retrying in {wait_time} seconds..."
+                        )
+
+                        time.sleep(wait_time)
+                    else:
+                        print("Gemini unavailable after 3 attempts.")
+
+                else:
+                    print(f"Gemini AI error: {error}")
+                    break
 
     except Exception as error:
-        print(f"Gemini AI error: {error}")
-        return (
-            "AI insights could not be generated this month. "
-            "Your regular financial report is still available."
-        )
+        print(f"Gemini connection error: {error}")
+
+    return (
+        "AI analysis is temporarily unavailable. "
+        "Your regular financial report is still available."
+    )
 
 
 # =========================
