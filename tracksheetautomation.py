@@ -1,3 +1,4 @@
+import re
 import os
 import json
 import html
@@ -17,7 +18,73 @@ from datetime import datetime, timedelta
 # =========================
 
 def generate_ai_insights(financial_summary):
+def markdown_to_html(text):
+    """Convert basic Gemini Markdown output into email-friendly HTML."""
 
+    lines = text.splitlines()
+    output = []
+    in_list = False
+
+    for line in lines:
+        line = line.strip()
+
+        if not line:
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            continue
+
+        # Headings
+        if line.startswith("### "):
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            output.append(f"<h4>{html.escape(line[4:])}</h4>")
+
+        elif line.startswith("## "):
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            output.append(f"<h3>{html.escape(line[3:])}</h3>")
+
+        elif line.startswith("# "):
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            output.append(f"<h2>{html.escape(line[2:])}</h2>")
+
+        # Bullet points
+        elif line.startswith(("- ", "* ", "• ")):
+            if not in_list:
+                output.append("<ul>")
+                in_list = True
+
+            content = html.escape(line[2:])
+            content = re.sub(
+                r"\*\*(.*?)\*\*",
+                r"<strong>\1</strong>",
+                content
+            )
+            output.append(f"<li>{content}</li>")
+
+        else:
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+
+            content = html.escape(line)
+            content = re.sub(
+                r"\*\*(.*?)\*\*",
+                r"<strong>\1</strong>",
+                content
+            )
+            output.append(f"<p>{content}</p>")
+
+    if in_list:
+        output.append("</ul>")
+
+    return "\n".join(output)
+    
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
@@ -281,7 +348,7 @@ print("AI analysis completed.")
 
 
 # Safely format AI output for HTML email
-ai_insights_html = html.escape(ai_insights).replace("\n", "<br>")
+ai_insights_html = markdown_to_html(ai_insights)
 
 
 # =========================
