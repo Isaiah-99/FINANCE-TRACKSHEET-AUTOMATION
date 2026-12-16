@@ -43,6 +43,16 @@ def generate_ai_insights(financial_summary):
     Use only the figures provided.
     Do not invent missing information.
     Keep recommendations realistic and concise.
+
+    Compare the current month with the previous month.
+
+    Identify increases and decreases in income, expenses and savings.
+
+    Explain what these changes mean.
+
+    Do not assume that increased spending is necessarily negative.
+
+    If previous-month data is unavailable, clearly state that a comparison cannot be made.
     """
 
     try:
@@ -307,6 +317,69 @@ top_spending = (
     .sort_values(ascending=False)
 )
 
+# =========================
+# 📊 MONTH-TO-MONTH COMPARISON
+# =========================
+
+previous_month_date = current_date - pd.DateOffset(months=1)
+
+previous_month_name = previous_month_date.strftime("%B")
+
+previous_month = df[
+    (df["Date"].dt.month == previous_month_date.month) &
+    (df["Date"].dt.year == previous_month_date.year)
+]
+
+previous_income = previous_month[
+    previous_month["Category"] == "Income"
+]["Amount"].sum()
+
+previous_expenses = previous_month[
+    previous_month["Category"] == "Expense"
+]["Amount"].sum()
+
+previous_savings = previous_month[
+    previous_month["Segment"] == "Savings"
+]["Amount"].sum()
+
+previous_top_spending = (
+    previous_month[
+        previous_month["Category"] == "Expense"
+    ]
+    .groupby("Segment")["Amount"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
+
+# Calculate percentage changes safely
+
+def calculate_change(current, previous):
+
+    difference = current - previous
+
+    if previous == 0:
+        percentage = None
+    else:
+        percentage = (difference / abs(previous)) * 100
+
+    return difference, percentage
+
+
+income_change, income_change_pct = calculate_change(
+    income, previous_income
+)
+
+expense_change, expense_change_pct = calculate_change(
+    expenses, previous_expenses
+)
+
+savings_change, savings_change_pct = calculate_change(
+    savings, previous_savings
+)
+
+
+print("Month-to-month comparison completed.")
 
 # =========================
 # 🧠 RULE-BASED SMART INSIGHTS
@@ -359,17 +432,40 @@ top_spending_summary = (
 )
 
 financial_summary = f"""
-Month: {current_month_name} {current_year}
+CURRENT MONTH: {current_month_name} {current_year}
 
-Total Income: NGN {income:,.2f}
-Total Expenses: NGN {expenses:,.2f}
-Total Savings: NGN {savings:,.2f}
+Income: NGN {income:,.2f}
+Expenses: NGN {expenses:,.2f}
+Savings: NGN {savings:,.2f}
 
 Top Spending Categories:
 {top_spending_summary}
 
-Financial Balance:
-NGN {income - expenses:,.2f}
+PREVIOUS MONTH: {previous_month_name} {previous_month_date.year}
+
+Income: NGN {previous_income:,.2f}
+Expenses: NGN {previous_expenses:,.2f}
+Savings: NGN {previous_savings:,.2f}
+
+MONTH-TO-MONTH CHANGES:
+
+Income Change: NGN {income_change:,.2f}
+Income Percentage Change: {
+    f"{income_change_pct:.2f}%" if income_change_pct is not None
+    else "No previous-month baseline"
+}
+
+Expense Change: NGN {expense_change:,.2f}
+Expense Percentage Change: {
+    f"{expense_change_pct:.2f}%" if expense_change_pct is not None
+    else "No previous-month baseline"
+}
+
+Savings Change: NGN {savings_change:,.2f}
+Savings Percentage Change: {
+    f"{savings_change_pct:.2f}%" if savings_change_pct is not None
+    else "No previous-month baseline"
+}
 """
 
 print("Generating AI financial insights...")
