@@ -2,8 +2,8 @@ name: Monthly Finance Report
 
 on:
   schedule:
-    - cron: "0 18 28-31 * *"   # Runs 28th–31st every month at 6PM UTC
-  workflow_dispatch:       # Allows manual run
+    - cron: "0 18 28-31 * *"  # Check at 6 PM UTC on dates 28–31
+  workflow_dispatch:
 
 jobs:
   run-script:
@@ -11,10 +11,10 @@ jobs:
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -23,10 +23,20 @@ jobs:
           pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check if today is the last day of the month
+        id: month-end
+        run: |
+          if [ "$(date -u -d tomorrow +%d)" = "01" ]; then
+            echo "run_report=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_report=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run script
+        if: github.event_name == 'workflow_dispatch' || steps.month-end.outputs.run_report == 'true'
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
-          EMAIL: ${{ secrets.EMAIL }} # Pass your sender email secret
-          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }} # Pass your App Password secret
+          EMAIL: ${{ secrets.EMAIL }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           RECIPIENTS: ${{ secrets.RECIPIENTS }}
         run: python tracksheetautomation.py
